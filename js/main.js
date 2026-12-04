@@ -25,6 +25,27 @@
 
   if (startScene && G.scenes[startScene]) start(startScene);
 
+  // Language switch (RU / EN). The active language is highlighted.
+  const langBtn = document.getElementById('btn-lang');
+  const renderLang = () => {
+    langBtn.replaceChildren();
+    ['ru', 'en'].forEach((l, i) => {
+      if (i) langBtn.appendChild(document.createTextNode('/'));
+      const span = document.createElement('span');
+      span.textContent = l.toUpperCase();
+      if (G.i18n.lang === l) span.className = 'active';
+      langBtn.appendChild(span);
+    });
+  };
+  langBtn.addEventListener('click', () => {
+    G.audio.click();
+    G.i18n.setLang(G.i18n.lang === 'ru' ? 'en' : 'ru');
+    renderLang();
+    game._applyCardText();
+  });
+  G.i18n.applyStatic();
+  renderLang();
+
   const soundBtn = document.getElementById('btn-sound');
   soundBtn.addEventListener('click', () => {
     G.audio.unlock();

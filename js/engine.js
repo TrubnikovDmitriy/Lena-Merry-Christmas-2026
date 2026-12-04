@@ -676,8 +676,8 @@
       }
       const line = st.lines[st.i];
       const obj = typeof line === 'string' ? { name: 'Lena', text: line } : line;
-      this.ui.dialogName.textContent = obj.name || '';
-      st.text = obj.text;
+      this.ui.dialogName.textContent = G.t(obj.name || '');
+      st.text = G.t(obj.text);
       st.shown = 0;
       st.typing = true;
       this.ui.dialog.classList.add('typing');
@@ -711,7 +711,7 @@
 
     /** Small non-blocking speech bubble above Lena. */
     bubble(text, seconds = 2.2) {
-      this.ui.bubble.textContent = text;
+      this.ui.bubble.textContent = G.t(text);
       this.ui.bubble.classList.remove('hidden');
       // Restart the pop animation.
       this.ui.bubble.style.animation = 'none';
@@ -740,11 +740,18 @@
     }
 
     showCard({ title, text, button, onClick }) {
-      this.ui.cardTitle.textContent = title;
-      this.ui.cardText.textContent = text;
-      this.ui.cardBtn.textContent = button;
+      // Re-translated whenever the language changes while the card is open.
+      this._card = { title, text, button };
+      this._applyCardText();
       this.ui.cardBtn.onclick = () => { G.audio.click(); onClick(); };
       this.ui.card.classList.remove('hidden');
+    }
+
+    _applyCardText() {
+      if (!this._card) return;
+      this.ui.cardTitle.textContent = G.t(this._card.title);
+      this.ui.cardText.textContent = G.t(this._card.text);
+      this.ui.cardBtn.textContent = G.t(this._card.button);
     }
 
     // -------------------------------------------------------------- loop --
@@ -882,8 +889,8 @@
         c.className = 'pixel-icon';
         v.itemPic.appendChild(c);
       }
-      v.itemTitle.textContent = item.title;
-      v.itemText.textContent = item.text;
+      v.itemTitle.textContent = G.t(item.title);
+      v.itemText.textContent = G.t(item.text);
       v.itemView.classList.remove('hidden');
       this.hideBubble();
       return new Promise((resolve) => {

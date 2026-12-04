@@ -27,6 +27,7 @@ css/style.css           UI styling; scales with the game (--px = 1 game pixel)
 js/pixel.js             sprite-from-text helpers
 js/sprites.js           Lena (4 directions + walk/wave/happy frames), emotes, key
 js/audio.js             8-bit sound effects via WebAudio (no files)
+js/i18n.js              RU/EN localization: English text -> Russian dictionary (G.t)
 js/engine.js            loop, input, camera, BFS path-finding, actor, actions, dialogs, scenes
 js/scenes/apartment.js  scene 1 (real floor plan): map, furniture, key, hints
 js/scenes/lobby.js      scene 2: building lobby, mailbox close-up, note No. 2
@@ -58,3 +59,12 @@ Found items: `g.addItem({id, icon, title, text, note?}, fromScreenXY)` flies the
 item to the top-left HUD; clicking it opens an inspect card (`note` renders as a
 handwritten paper). Close-ups (like the mailboxes) set `g.modal = true` and
 handle taps in the scene's `handleTap()` / draw in `drawOverlay()`.
+
+## Localization
+
+Scene files contain English text only. `js/i18n.js` maps each English line to
+Russian; the engine translates dialogs, bubbles, item cards and the end card at
+display time, and static page text uses `data-i18n`. When adding a new line,
+add its Russian translation to the `RU` dictionary (untranslated lines fall back
+to English). The RU/EN button (top-right) switches language; the choice is
+remembered in localStorage.

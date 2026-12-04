@@ -24,10 +24,10 @@
     </div>
 
     <div id="title" class="overlay">
-      <h1>Lena's Little Quest</h1>
-      <p class="subtitle">A tiny Christmas adventure</p>
-      <button id="btn-start" type="button">&#9654; Start</button>
-      <p class="hint">Click the floor to walk &middot; click things to look at them &middot; click Lena for surprises</p>
+      <h1 data-i18n="Lena's Little Quest">Lena's Little Quest</h1>
+      <p class="subtitle" data-i18n="A tiny Christmas adventure">A tiny Christmas adventure</p>
+      <button id="btn-start" type="button" data-i18n="▶ Start">&#9654; Start</button>
+      <p class="hint" data-i18n="Click the floor to walk · click things to look at them · click Lena for surprises">Click the floor to walk &middot; click things to look at them &middot; click Lena for surprises</p>
     </div>
 
     <div id="card" class="overlay hidden">
@@ -40,12 +40,13 @@
       <div id="item-pic"></div>
       <h2 id="item-title"></h2>
       <p id="item-text"></p>
-      <p class="hint">Click anywhere to close</p>
+      <p class="hint" data-i18n="Click anywhere to close">Click anywhere to close</p>
     </div>
 
     <div id="fade"></div>
 
     <div id="toolbar">
+      <button id="btn-lang" type="button" title="Language / Язык" aria-label="Switch language RU/EN"></button>
       <button id="btn-music" type="button" title="Music on/off" aria-label="Toggle music">&#127925;</button>
       <button id="btn-sound" type="button" title="Sound effects on/off" aria-label="Toggle sound effects">&#128266;</button>
       <button id="btn-fullscreen" type="button" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button>
@@ -54,10 +55,11 @@
 
   <div id="rotate">
     <div>&#x21BB;</div>
-    <p>Please rotate your phone</p>
+    <p data-i18n="Please rotate your phone">Please rotate your phone</p>
   </div>
 
   <script src="js/pixel.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/engine.js"></script>

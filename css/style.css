@@ -226,6 +226,15 @@ body {
   cursor: pointer;
 }
 #toolbar button.off { opacity: 0.45; }
+#toolbar #btn-lang {
+  width: auto;
+  padding: 0 calc(var(--px) * 2);
+  font-family: inherit;
+  font-size: calc(var(--px) * 4.5);
+  font-weight: bold;
+  color: rgba(255, 255, 255, 0.5);
+}
+#btn-lang .active { color: #ffe9a8; }
 #btn-music.off { text-decoration: line-through; text-decoration-thickness: calc(var(--px) * 1); }
 
 /* ---------- Rotate hint (portrait phones) ---------- */
