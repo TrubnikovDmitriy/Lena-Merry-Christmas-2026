@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Static game: everything is loaded from our own origin, nothing remote, no inline scripts. -->
+  <!-- TODO(security): frame-ancestors / X-Frame-Options can't be set via <meta>; add them as HTTP headers on the hosting side. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#14112a">
+  <title>Lena's Little Quest</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="screen" width="320" height="180"></canvas>
+
+    <div id="bubble" class="hidden"></div>
+
+    <div id="dialog" class="hidden">
+      <div id="dialog-name"></div>
+      <div id="dialog-text"></div>
+      <div id="dialog-next">&#9660;</div>
+    </div>
+
+    <div id="title" class="overlay">
+      <h1>Lena's Little Quest</h1>
+      <p class="subtitle">A tiny Christmas adventure</p>
+      <button id="btn-start" type="button">&#9654; Start</button>
+      <p class="hint">Click the floor to walk &middot; click things to look at them &middot; click Lena for surprises</p>
+    </div>
+
+    <div id="card" class="overlay hidden">
+      <h2 id="card-title"></h2>
+      <p id="card-text"></p>
+      <button id="card-btn" type="button"></button>
+    </div>
+
+    <div id="fade"></div>
+
+    <div id="toolbar">
+      <button id="btn-sound" type="button" title="Sound on/off" aria-label="Toggle sound">&#128266;</button>
+      <button id="btn-fullscreen" type="button" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button>
+    </div>
+  </div>
+
+  <div id="rotate">
+    <div>&#x21BB;</div>
+    <p>Please rotate your phone</p>
+  </div>
+
+  <script src="js/pixel.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/scenes/apartment.js"></script>
+  <script src="js/scenes/to_be_continued.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
