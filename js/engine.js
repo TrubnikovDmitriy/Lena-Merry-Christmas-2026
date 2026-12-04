@@ -715,6 +715,7 @@
       void this.ui.bubble.offsetWidth;
       this.ui.bubble.style.animation = '';
       this.bubbleUntil = this.time + seconds;
+      this._bubbleW = this.ui.bubble.offsetWidth; // measure once, not every frame
       this._positionBubble();
     }
 
@@ -729,7 +730,7 @@
       let x = (this.lena.x - this.cam.x + 8) * s;
       const y = (this.lena.y - this.cam.y - (this.lena.emote ? 19 : 6)) * s;
       // Keep it on screen.
-      const half = b.offsetWidth / 2 + 4;
+      const half = (this._bubbleW || 0) / 2 + 4;
       x = Math.max(half, Math.min(W * s - half, x));
       b.style.left = `${x}px`;
       b.style.top = `${y}px`;
@@ -760,8 +761,10 @@
         if (f.y > H) { f.y = -2; f.x = Math.random() * W; }
       }
       if (this.paused || !this.scene) return;
-      for (const f of this.flying) f.t += dt;
-      this.flying = this.flying.filter((f) => f.t < f.dur);
+      if (this.flying.length) {
+        for (const f of this.flying) f.t += dt;
+        this.flying = this.flying.filter((f) => f.t < f.dur);
+      }
       this.lena.update(dt);
       if (this.scene.update) this.scene.update(this, dt);
       this._updateCamera(false);
@@ -808,15 +811,27 @@
         ctx.fillRect(m.x * T - cx + 7, m.y * T - cy + 5, 2, 6);
       }
 
-      // Depth-sort objects and Lena by their bottom edge.
-      const drawables = [];
-      for (const o of s.objects || []) {
-        if (o.hidden || o.layer === 'floor' || !o.draw) continue;
-        drawables.push({ z: (o.y + o.h) * T + (o.z || 0), fn: () => o.draw(ctx, o.x * T - cx, o.y * T - cy, o, this) });
+      // Depth-sort objects and Lena by their bottom edge. Objects don't move, so
+      // their order is computed once per scene; Lena is merged in while drawing
+      // (no per-frame allocations -> no garbage-collector hiccups).
+      if (!this._sorted || this._sortedFor !== s) {
+        this._sorted = (s.objects || []).filter((o) => o.layer !== 'floor' && o.draw)
+          .sort((a, b) => ((a.y + a.h) * T + (a.z || 0)) - ((b.y + b.h) * T + (b.z || 0)));
+        this._sortedFor = s;
       }
-      drawables.push({ z: this.lena.y + T + 0.5, fn: () => this.lena.draw(ctx, { x: cx, y: cy }) });
-      drawables.sort((a, b) => a.z - b.z);
-      for (const d of drawables) d.fn();
+      const lz = this.lena.y + T + 0.5;
+      let lenaDrawn = false;
+      this._camPt = this._camPt || { x: 0, y: 0 };
+      this._camPt.x = cx;
+      this._camPt.y = cy;
+      for (const o of this._sorted) {
+        if (!lenaDrawn && (o.y + o.h) * T + (o.z || 0) > lz) {
+          this.lena.draw(ctx, this._camPt);
+          lenaDrawn = true;
+        }
+        if (!o.hidden) o.draw(ctx, o.x * T - cx, o.y * T - cy, o, this);
+      }
+      if (!lenaDrawn) this.lena.draw(ctx, this._camPt);
 
       if (s.drawOverlay) s.drawOverlay(ctx, this);
       this._drawHud(ctx);

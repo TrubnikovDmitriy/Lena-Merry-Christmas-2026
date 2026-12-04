@@ -53,8 +53,24 @@
       for (let i = 0; i < 4; i += 2) bells.push((bar * 4 + i) * EIGHTH);
       bells.push((bar * 4 + 3) * EIGHTH);
     });
-    return { melody, bass, bells, length: t * EIGHTH };
+    // One time-sorted event list: [startSec, kind, freq, dur].
+    const events = [];
+    for (const [f, st, d] of melody) {
+      events.push([st, 'lead', f, d]);
+      events.push([st, 'sparkle', f * 2, d * 0.7]);
+    }
+    for (const [f, st, d] of bass) events.push([st, 'bass', f, d]);
+    for (const st of bells) events.push([st, 'bell', 0, 0]);
+    events.sort((a, b) => a[0] - b[0]);
+    return { events, length: t * EIGHTH };
   })();
+  const VOICES = {
+    lead: { type: 'square', vol: 0.022 },
+    sparkle: { type: 'triangle', vol: 0.012 },
+    bass: { type: 'triangle', vol: 0.06 },
+  };
+  const LOOKAHEAD = 0.6; // seconds of music queued ahead of the audio clock
+  const TICK_MS = 100;   // how often we top up the queue
 
   const audio = {
     ctx: null,
@@ -67,7 +83,13 @@
       if (!this.ctx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
-        this.ctx = new Ctx();
+        // 'playback' = bigger audio buffers: a bit more latency for sound effects,
+        // but far fewer crackles/stutters on slower laptops and phones.
+        try {
+          this.ctx = new Ctx({ latencyHint: 'playback' });
+        } catch (e) {
+          this.ctx = new Ctx();
+        }
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().then(() => { if (this.wantMusic) this.startMusic(); });
       else if (this.wantMusic) this.startMusic();
@@ -107,7 +129,11 @@
     musicGain: null,
     _musicTimer: null,
 
-    /** Starts the music loop (as soon as audio is unlocked by a user gesture). */
+    /**
+     * Starts the music loop (as soon as audio is unlocked by a user gesture).
+     * Notes are streamed: every TICK_MS we create only the notes that start in
+     * the next LOOKAHEAD seconds, so just a handful of audio nodes exist at once.
+     */
     startMusic() {
       this.wantMusic = true;
       if (!this.ctx || this.ctx.state !== 'running' || this.musicGain) return;
@@ -115,56 +141,72 @@
       this.musicGain = ctx.createGain();
       this.musicGain.gain.value = this.musicMuted ? 0 : this.musicVolume;
       this.musicGain.connect(ctx.destination);
-      const loopLen = SONG.length;
-      let loopStart = ctx.currentTime + 0.15;
-      this._scheduleLoop(loopStart);
-      this._musicTimer = setInterval(() => {
-        if (!this.musicGain) return;
-        // Queue the next loop a little before the current one ends.
-        if (ctx.currentTime > loopStart + loopLen - 1.5) {
-          loopStart += loopLen;
-          this._scheduleLoop(loopStart);
-        }
-      }, 250);
-    },
-
-    _scheduleLoop(t0) {
-      const ctx = this.ctx;
-      const out = this.musicGain;
-      const voice = (freq, start, dur, type, vol) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-        g.gain.setValueAtTime(0.0001, start);
-        g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
-        g.gain.exponentialRampToValueAtTime(vol * 0.5, start + dur * 0.6);
-        g.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.95);
-        osc.connect(g).connect(out);
-        osc.start(start);
-        osc.stop(start + dur);
-      };
-      for (const [f, s, d] of SONG.melody) voice(f, t0 + s, d, 'square', 0.022);
-      for (const [f, s, d] of SONG.melody) voice(f * 2, t0 + s, d * 0.7, 'triangle', 0.012); // sparkle
-      for (const [f, s, d] of SONG.bass) voice(f, t0 + s, d, 'triangle', 0.06);
-      // Sleigh bells: short filtered noise on every beat.
+      // Shared sleigh-bell chain: noise -> highpass -> gain (created once).
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 7000;
+      this._bellBus = ctx.createGain();
+      this._bellBus.gain.value = 0.05;
+      hp.connect(this._bellBus).connect(this.musicGain);
+      this._bellIn = hp;
       if (!this._noise) {
-        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.15), ctx.sampleRate);
         const data = buf.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
         this._noise = buf;
       }
-      for (const s of SONG.bells) {
-        const src = ctx.createBufferSource();
-        src.buffer = this._noise;
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 7000;
-        const g = ctx.createGain();
-        g.gain.value = 0.05;
-        src.connect(hp).connect(g).connect(out);
-        src.start(t0 + s);
+      this._loopStart = ctx.currentTime + 0.1;
+      this._next = 0; // index of the next event to schedule
+      this._pump();
+      this._musicTimer = setInterval(() => this._pump(), TICK_MS);
+    },
+
+    _pump() {
+      if (!this.musicGain) return;
+      const ctx = this.ctx;
+      const ev = SONG.events;
+      // If the tab was frozen for a while, skip ahead instead of bursting notes.
+      if (this._loopStart + SONG.length < ctx.currentTime) {
+        const loops = Math.floor((ctx.currentTime - this._loopStart) / SONG.length);
+        this._loopStart += loops * SONG.length;
+        this._next = 0;
       }
+      const horizon = ctx.currentTime + LOOKAHEAD;
+      for (;;) {
+        if (this._next >= ev.length) {
+          this._next = 0;
+          this._loopStart += SONG.length;
+        }
+        const [st, kind, f, d] = ev[this._next];
+        const when = this._loopStart + st;
+        if (when > horizon) break;
+        this._next++;
+        if (when < ctx.currentTime) continue; // too late, drop it
+        if (kind === 'bell') {
+          const src = ctx.createBufferSource();
+          src.buffer = this._noise;
+          src.connect(this._bellIn);
+          src.start(when);
+        } else {
+          this._voice(f, when, d, VOICES[kind]);
+        }
+      }
+    },
+
+    _voice(freq, start, dur, { type, vol }) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+      g.gain.exponentialRampToValueAtTime(vol * 0.5, start + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.95);
+      osc.connect(g).connect(this.musicGain);
+      osc.onended = () => g.disconnect();
+      osc.start(start);
+      osc.stop(start + dur);
     },
 
     stopMusic() {
