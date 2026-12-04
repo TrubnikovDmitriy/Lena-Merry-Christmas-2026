@@ -30,7 +30,8 @@ js/audio.js             8-bit sound effects via WebAudio (no files)
 js/engine.js            loop, input, camera, BFS path-finding, actor, actions, dialogs, scenes
 js/scenes/apartment.js  scene 1 (real floor plan): map, furniture, key, hints
 js/scenes/lobby.js      scene 2: building lobby, mailbox close-up, note No. 2
-js/scenes/to_be_continued.js  temporary end screen
+js/scenes/street.js     scene 3: street outside, the owl with note No. 3
+js/scenes/finale.js     final screen (all notes found)
 js/main.js              boot, title screen, toolbar
 ```
 

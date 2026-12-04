@@ -17,7 +17,7 @@
   //          0123456789012345678901234567
   const MAP = [
     '############################', //  0
-    '############################', //  1  top wall: lifts, notice board
+    '############################', //  1  top wall: lifts, painting
     '#..........................#', //  2  corridor
     '#..........................#', //  3
     '#..........................#', //  4
@@ -79,21 +79,24 @@
       R(c, g && o.here ? '#ffb04a' : '#8a94a3', x + 18, y + 5, 2, 1);
     },
     mailboxes(c, x, y, o) {
-      // A bank of mailboxes on the corridor wall.
+      // Sage-green mailboxes set into a wooden slatted wall.
       const w = o.w * T;
-      R(c, '#3a404c', x, y - 3, w, 19);
-      R(c, '#7a828c', x + 1, y - 2, w - 2, 17);
+      R(c, '#6b4126', x, y - 4, w, 20);                 // wood surround
+      for (let i = 1; i < w; i += 3) R(c, '#5a3520', x + i, y - 4, 1, 3); // slats above
+      R(c, '#8a5a33', x, y - 1, w, 1);                  // wooden ledge
+      R(c, '#5f8a70', x + 1, y, w - 2, 14);
       const n = Math.floor((w - 2) / 8);
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < 2; j++) {
           const bx = x + 2 + i * 8;
-          const by = y - 1 + j * 8;
-          R(c, '#a9b1bb', bx, by, 7, 7);
-          R(c, '#c4ccd6', bx, by, 7, 1);
-          R(c, '#4a5160', bx + 1, by + 4, 5, 1);
-          R(c, '#fdf6e3', bx + 1, by + 2, 2, 1);
+          const by = y + 1 + j * 7;
+          R(c, '#a3c7ae', bx, by, 7, 6);
+          R(c, '#bcdcc6', bx, by, 7, 1);
+          R(c, '#4f7660', bx + 1, by + 2, 2, 1);        // number
+          R(c, '#4f7660', bx + 5, by + 3, 1, 1);        // keyhole
         }
       }
+      for (let i = 1; i < w; i += 3) R(c, '#5a3520', x + i, y + 14, 1, 2); // slats below
     },
     parcelLockers(c, x, y, o) {
       // Parcel lockers against a side wall of the entrance hall.
@@ -107,26 +110,68 @@
       R(c, '#d8b440', face, y - 5, 4, h + 3);
       for (let i = 0; i < o.h * 2; i++) {
         const dy = y - 4 + i * 8;
-        R(c, '#e0e4ea', left ? bx + 2 : bx + 5, dy, 6, 7);
-        R(c, '#b8c0cc', left ? bx + 2 : bx + 5, dy + 6, 6, 1);
+        const dx = left ? bx + 2 : bx + 5;
+        if (o.open && i === 5) {
+          // The compartment that popped open: a warm glow inside (no peeking!).
+          R(c, '#3a2a10', dx, dy, 6, 7);
+          R(c, '#f2c94c', dx + 1, dy + 1, 4, 5);
+          R(c, '#fff1a8', dx + 2, dy + 2, 2, 2);
+          R(c, '#e0e4ea', left ? dx + 6 : dx - 3, dy - 1, 3, 8); // door swung out
+          continue;
+        }
+        R(c, '#e0e4ea', dx, dy, 6, 7);
+        R(c, '#b8c0cc', dx, dy + 6, 6, 1);
         R(c, '#4a5160', left ? bx + 7 : bx + 5, dy + 3, 1, 1);
       }
       if (o.screen) {
-        // Little touchscreen.
+        // Little touchscreen (turns green when the code is accepted).
         R(c, '#2b2b35', left ? bx + 2 : bx + 5, y + h / 2 - 6, 6, 6);
-        R(c, '#8fd3ff', left ? bx + 3 : bx + 6, y + h / 2 - 5, 4, 4);
+        R(c, o.screenOk ? '#5ad17a' : '#8fd3ff', left ? bx + 3 : bx + 6, y + h / 2 - 5, 4, 4);
       }
     },
-    noticeBoard(c, x, y) {
-      R(c, '#6b4126', x + 1, y - 6, 30, 19);
-      R(c, '#c8925a', x + 2, y - 5, 28, 17);
-      R(c, '#fdf6e3', x + 4, y - 3, 7, 8);
-      R(c, '#ffd0d8', x + 13, y - 4, 6, 6);
-      R(c, '#cfe9ef', x + 21, y - 2, 7, 9);
-      R(c, '#fff1a8', x + 12, y + 4, 8, 6);
-      R(c, '#d6334a', x + 7, y - 3, 1, 1);
-      R(c, '#3f6fb5', x + 16, y - 4, 1, 1);
-      R(c, '#2e7d4f', x + 24, y - 2, 1, 1);
+    painting(c, x, y) {
+      // The big lobby painting: a mint-green frame with striped corners and a
+      // 3x3 grid of red and cream squares with black and white cut-out shapes.
+      const px = x + 3;
+      const py = y - 12;
+      const S = 26;
+      R(c, '#c8a878', px - 1, py - 1, S + 2, S + 2);    // thin wooden frame
+      R(c, '#7fb79a', px, py, S, S);                    // mint border
+      for (const [cx, cy] of [[px, py], [px + S - 3, py], [px, py + S - 3], [px + S - 3, py + S - 3]]) {
+        R(c, '#2b1b24', cx, cy, 3, 1);                  // striped corners
+        R(c, '#f2c94c', cx, cy + 1, 3, 1);
+        R(c, '#ffffff', cx, cy + 2, 3, 1);
+      }
+      const RED = '#e0554a';
+      const CREAM = '#efe6d2';
+      const INK = '#1f2433';
+      const W = '#fbf8f0';
+      const gx = px + 3;
+      const gy = py + 3;
+      const cell = 7;
+      for (let j = 0; j < 3; j++) {
+        for (let i = 0; i < 3; i++) R(c, (i + j) % 2 ? CREAM : RED, gx + i * cell, gy + j * cell, cell, cell);
+      }
+      const at = (i, j) => [gx + i * cell, gy + j * cell];
+      let [a, b] = at(0, 0);                            // white flower
+      R(c, W, a + 3, b + 1, 1, 5); R(c, W, a + 1, b + 3, 5, 1); R(c, W, a + 2, b + 2, 3, 3);
+      [a, b] = at(1, 0);                                // black hourglass
+      R(c, INK, a + 2, b + 1, 3, 2); R(c, INK, a + 3, b + 3, 1, 1); R(c, INK, a + 2, b + 4, 3, 2);
+      [a, b] = at(2, 0);                                // black blob
+      R(c, INK, a + 2, b + 1, 3, 5); R(c, INK, a + 4, b + 2, 2, 2); R(c, INK, a + 1, b + 4, 2, 1);
+      [a, b] = at(0, 1);                                // white jug
+      R(c, W, a + 2, b + 2, 3, 4); R(c, W, a + 3, b + 1, 1, 1); R(c, INK, a + 4, b + 3, 1, 3);
+      [a, b] = at(1, 1);                                // the hand
+      for (let f = 0; f < 4; f++) R(c, W, a + 1 + f, b + 1, 1, 3);
+      R(c, INK, a + 1, b + 4, 5, 2); R(c, INK, a + 5, b + 3, 1, 1);
+      [a, b] = at(2, 1);                                // black blob (lower part)
+      R(c, INK, a + 2, b + 1, 3, 4); R(c, INK, a + 1, b + 2, 1, 2);
+      [a, b] = at(0, 2);                                // tall black vase
+      R(c, INK, a + 3, b + 1, 1, 5); R(c, INK, a + 2, b + 4, 3, 2);
+      [a, b] = at(1, 2);                                // white bowl
+      R(c, W, a + 1, b + 2, 5, 1); R(c, W, a + 2, b + 3, 3, 1); R(c, W, a + 3, b + 4, 1, 1); R(c, W, a + 2, b + 5, 3, 1);
+      [a, b] = at(2, 2);                                // black amphora
+      R(c, INK, a + 2, b + 1, 3, 1); R(c, INK, a + 3, b + 2, 1, 1); R(c, INK, a + 1, b + 3, 5, 2); R(c, INK, a + 2, b + 5, 3, 1);
     },
     extinguisher(c, x, y) {
       R(c, '#d6334a', x + 4, y - 6, 8, 5);       // sign
@@ -201,21 +246,28 @@
   };
 
   G.tiles.lobby = function (ctx, x, y, tx, ty) {
-    R(ctx, (tx + ty) % 2 ? '#d9d4ca' : '#d1ccc1', x, y, T, T);
-    R(ctx, '#bdb7ab', x, y + 15, T, 1);
-    R(ctx, '#bdb7ab', x + 15, y, 1, T);
-    const s = ((tx * 7919) ^ (ty * 104729)) >>> 0;
-    R(ctx, '#c4beb2', x + (s % 13) + 1, y + ((s >> 4) % 13) + 1, 1, 1);
-    R(ctx, '#e4e0d8', x + ((s >> 8) % 13) + 1, y + ((s >> 12) % 13) + 1, 1, 1);
+    // Terrazzo: big rectangular tiles (2 x 1 game tiles) alternating mustard and
+    // cream in a checkerboard, both speckled.
+    const mustard = (Math.floor(tx / 2) + ty) % 2 === 0;
+    R(ctx, mustard ? '#d6b261' : '#e9e3d3', x, y, T, T);
+    const dark = mustard ? '#b8923f' : '#cfc6b1';
+    const light = mustard ? '#e8c87c' : '#f6f2e8';
+    for (let i = 0; i < 9; i++) {
+      const s = ((tx * 7919 + i * 131) ^ (ty * 104729 + i * 31)) >>> 0;
+      R(ctx, i % 3 ? dark : light, x + (s % 16), y + ((s >> 5) % 16), 1, 1);
+    }
+    R(ctx, '#b9ad94', x, y + 15, T, 1);                 // grout
+    if (tx % 2 === 1) R(ctx, '#b9ad94', x + 15, y, 1, T);
   };
 
   function drawWall(ctx, x, y, face) {
     if (face) {
-      R(ctx, '#c9d3dc', x, y, T, T);
-      R(ctx, '#bcc7d1', x, y + 8, T, 1);
-      R(ctx, '#4a5566', x, y, T, 3);
-      R(ctx, '#6a7380', x, y + 13, T, 3);
-      R(ctx, '#58616e', x, y + 15, T, 1);
+      // Off-white walls with a wooden cornice and wooden skirting.
+      R(ctx, '#eceae4', x, y, T, T);
+      R(ctx, '#6b4126', x, y, T, 2);
+      R(ctx, '#8a5a33', x, y + 2, T, 1);
+      R(ctx, '#8a5a33', x, y + 12, T, 4);
+      R(ctx, '#6b4126', x, y + 12, T, 1);
     } else {
       R(ctx, '#3d4656', x, y, T, T);
       R(ctx, '#323a48', x, y + T - 1, T, 1);
@@ -224,7 +276,9 @@
 
   // ------------------------------------------------------------- scene ---
   function create() {
-    const state = { found: false, boxOpen: false, lineIndex: 0 };
+    // Coming back from the street with all three notes = the grand finale.
+    const returning = !!(G.game && G.game.hasItem('note3'));
+    const state = { found: returning || !!(G.game && G.game.hasItem('note2')), boxOpen: returning, lineIndex: 0, returning };
 
     // Searchable thing; `lines` is an array of dialogs that cycle on each click.
     function thing(id, name, x, y, w, h, draw, lines, extra) {
@@ -243,7 +297,9 @@
     }
     const decor = (id, x, y, draw, w = 1, h = 1) => ({ id, layer: 'floor', x, y, w, h, draw });
 
-    const lift1 = thing('lift1', 'Lift', 4, 1, 1, 1, art.lift, [
+    const lift1 = thing('lift1', 'Lift', 4, 1, 1, 1, art.lift, returning ? [
+      ['Home can wait. The parcel locker first!'],
+    ] : [
       ['I just came down from there!'],
       ['Going back up? Nope. The next clue must be down here.'],
       ['The lift is cozy, but adventure awaits!'],
@@ -256,6 +312,11 @@
     const exit = {
       id: 'exit', name: 'Street exit', x: 9, y: 12, w: 2, h: 1, draw: art.exitDoor, openK: 0,
       interact: async (g, o) => {
+        if (state.returning) {
+          g.lena.play('shrug');
+          await g.say("I've seen enough of that owl for one day. The parcel locker is right here!");
+          return;
+        }
         if (!state.found) {
           G.audio.bump();
           g.lena.play('shrug');
@@ -274,9 +335,49 @@
         await g.lena.walkTo(9, 12);
         g.lena.visible = false;
         await g.wait(300);
-        await g.goto('toBeContinued');
+        await g.goto('street');
       },
     };
+
+    const parcel1 = thing('parcel1', 'Parcel lockers', 5, 6, 1, 4, art.parcelLockers, [
+      ['This locker wants a pickup code. I don\'t have one.'],
+      ['Clues don\'t come in parcels. Or do they? ...No.'],
+    ], { side: 'left', screen: true, tall: 6 });
+    const plainLockerInteract = parcel1.interact;
+    parcel1.interact = async (g, o) => {
+      if (!state.returning) { await plainLockerInteract(g, o); return; }
+      await openLocker(g, o);
+    };
+
+    async function openLocker(g, o) {
+      g.lena.face('left');
+      await g.say([
+        'Here it is: the parcel locker that wanted a code.',
+        'Note number one, note number two, note number three... All three notes are in my hands now!',
+        "Let's try them!",
+      ]);
+      // Type the code: three beeps, one per note.
+      for (let i = 0; i < 3; i++) {
+        G.audio.tone(880 + i * 110, 0.12, { type: 'square', vol: 0.04 });
+        await g.wait(350);
+      }
+      o.screenOk = true;
+      G.audio.tone(1320, 0.25, { type: 'sine', vol: 0.05 });
+      await g.wait(500);
+      G.audio.unlockDoor();
+      await g.wait(200);
+      o.open = true;
+      G.audio.item();
+      g.lena.play('happy');
+      await g.wait(1200);
+      await g.say([
+        'Click! It opened!',
+        "There's something inside... and it's for me!",
+      ]);
+      g.lena.play('found');
+      await g.wait(900);
+      await g.goto('finale');
+    }
 
     const mailboxes = {
       id: 'mailboxes', name: 'Mailboxes', x: 14, y: 5, w: 11, h: 1, draw: art.mailboxes, tall: 3,
@@ -299,10 +400,11 @@
 
       lift1,
       lift2,
-      thing('notice', 'Notice board', 16, 1, 2, 1, art.noticeBoard, [
-        ["'Lift maintenance on Tuesday.' 'Lost: grey cat, answers to Biscuit.'", 'Nothing about secret notes, sadly.'],
-        ["'Yoga in the courtyard, Sundays 10am.' Maybe in summer..."],
-      ], { tall: 6 }),
+      thing('painting', 'Painting', 16, 1, 2, 1, art.painting, [
+        ['Our lobby painting! A hand, some vases and funny wiggly shapes.', 'I always wave back at the hand.'],
+        ['Red, cream and mint green... Very cheerful. No clue hidden behind it, though.'],
+        ['If I squint, the black blob looks like a reindeer. Merry Christmas, blob!'],
+      ], { tall: 13 }),
       thing('extinguisher', 'Fire extinguisher', 11, 1, 1, 1, art.extinguisher, [
         ['A fire extinguisher. Hopefully nobody will ever need it.'],
       ], { tall: 6 }),
@@ -317,10 +419,7 @@
       thing('recycling', 'Recycling bin', 25, 4, 1, 1, art.recycling, [
         ['Full of pizza flyers. The clue is not in here... I hope!'],
       ], { tall: 2 }),
-      thing('parcel1', 'Parcel lockers', 5, 6, 1, 4, art.parcelLockers, [
-        ['This locker wants a pickup code. I don\'t have one.'],
-        ['Clues don\'t come in parcels. Or do they? ...No.'],
-      ], { side: 'left', screen: true, tall: 6 }),
+      parcel1,
       thing('parcel2', 'Parcel lockers', 12, 6, 1, 3, art.parcelLockers, [
         ['The parcel lockers. Nothing for me today.'],
         ['Did I order something at 2 AM again? ...No notification. Phew.'],
@@ -343,23 +442,23 @@
     function drawCloseup(ctx, g) {
       ctx.fillStyle = 'rgba(11,9,24,0.78)';
       ctx.fillRect(0, 0, G.W, G.H);
-      R(ctx, '#3a404c', PANEL.x, PANEL.y, PANEL.w, PANEL.h);
-      R(ctx, '#6a727c', PANEL.x + 2, PANEL.y + 2, PANEL.w - 4, PANEL.h - 4);
+      R(ctx, '#4a2a18', PANEL.x, PANEL.y, PANEL.w, PANEL.h);             // wooden surround
+      R(ctx, '#7a4b2a', PANEL.x + 2, PANEL.y + 2, PANEL.w - 4, PANEL.h - 4);
+      for (let i = PANEL.x + 4; i < PANEL.x + PANEL.w - 2; i += 4) R(ctx, '#6b4126', i, PANEL.y + 2, 1, PANEL.h - 4);
       for (let n = FIRST_BOX; n < FIRST_BOX + BOX.cols * BOX.rows; n++) {
         const b = boxRect(n);
         const open = n === OUR_BOX && state.boxOpen;
-        R(ctx, '#3a404c', b.x, b.y, b.w, b.h);
+        R(ctx, '#4f7660', b.x, b.y, b.w, b.h);
         if (open) {
-          R(ctx, '#20242c', b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-          R(ctx, '#c4ccd6', b.x - 3, b.y, 3, b.h);   // door swung open
+          R(ctx, '#22302a', b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+          R(ctx, '#bcdcc6', b.x - 3, b.y, 3, b.h);   // door swung open
           continue;
         }
-        R(ctx, '#aab2bc', b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-        R(ctx, '#c4ccd6', b.x + 1, b.y + 1, b.w - 2, 1);
-        R(ctx, '#fdf6e3', b.x + 3, b.y + 3, 11, 7);  // number plate
-        digits(ctx, n, b.x + 4, b.y + 4, '#2b1b24');
-        R(ctx, '#3a3f4a', b.x + 8, b.y + 13, 14, 2); // letter slot
-        R(ctx, '#3a3f4a', b.x + 24, b.y + 6, 2, 3);  // keyhole
+        R(ctx, '#a3c7ae', b.x + 1, b.y + 1, b.w - 2, b.h - 2);  // sage green door
+        R(ctx, '#bcdcc6', b.x + 1, b.y + 1, b.w - 2, 1);
+        R(ctx, '#8fb59b', b.x + 1, b.y + b.h - 2, b.w - 2, 1);
+        digits(ctx, n, b.x + 4, b.y + 4, '#3a5244');            // engraved number
+        R(ctx, '#4f7660', b.x + 24, b.y + 7, 2, 3);             // keyhole
       }
       // Close button.
       R(ctx, '#2b1b24', CLOSE.x, CLOSE.y, CLOSE.w, CLOSE.h);
@@ -402,11 +501,12 @@
       map: MAP,
       tiles: { '#': 'wall', 'E': 'wall', '.': 'lobby' },
       drawWall,
-      start: { x: 4, y: 1, dir: 'down' },
+      start: returning ? { x: 9, y: 12, dir: 'up' } : { x: 4, y: 1, dir: 'down' },
       objects,
       state,
 
       currentHints() {
+        if (state.returning) return ['The parcel locker with the little screen! In the entrance hall, on the left.'];
         if (state.found) return ['Time to go outside! The exit is through the little hall at the bottom.'];
         return [
           'Ground floor... Where would someone leave a clue for me?',
@@ -441,6 +541,23 @@
       },
 
       async onEnter(g) {
+        if (state.returning) {
+          // Back from the street, through the front doors.
+          g.lena.visible = false;
+          await g.wait(300);
+          G.audio.tone(500, 0.2, { slideTo: 300, vol: 0.03 });
+          await tween(g, 400, (k) => { exit.openK = k; });
+          g.lena.visible = true;
+          exit.walkable = true;
+          await g.lena.walkTo(9, 10);
+          exit.walkable = false;
+          await tween(g, 400, (k) => { exit.openK = 1 - k; });
+          await g.say([
+            'Warm again! Phew.',
+            'Now... that parcel locker with the screen. It wanted a code!',
+          ]);
+          return;
+        }
         // Lena arrives by lift.
         g.lena.visible = false;
         lift1.openK = 0;

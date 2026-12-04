@@ -193,6 +193,18 @@
     'oppppppoo',
     'oooooooo.',
   ], { o: '#8a7a5a', p: '#fdf6e3', k: '#2b1b24' }, 'note1');
+  G.sprites.note3 = sprite([
+    'ooooooooo',
+    'opppppppo',
+    'oppkkkppo',
+    'oppppkppo',
+    'opppkkppo',
+    'oppppkppo',
+    'oppkkkppo',
+    'opppppppo',
+    'oppppppoo',
+    'oooooooo.',
+  ], { o: '#8a7a5a', p: '#fdf6e3', k: '#2b1b24' }, 'note3');
   G.sprites.note2 = sprite([
     'ooooooooo',
     'opppppppo',

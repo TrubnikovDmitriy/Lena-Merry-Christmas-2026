@@ -413,6 +413,8 @@
       if (this.walkable(tx, ty)) {
         this.marker = { x: tx, y: ty, t: 0 };
         this.lena.walkTo(tx, ty);
+      } else if (this.scene.onBlockedTap) {
+        this.scene.onBlockedTap(this, this.tileAt(tx, ty), tx, ty);
       } else {
         G.audio.bump();
       }
@@ -510,7 +512,8 @@
     walkable(x, y) {
       const o = this._objectAtTile(x, y);
       if (o) return !!o.walkable;
-      return !SOLID_TILES.has(this.tileAt(x, y));
+      const t = this.tileAt(x, y);
+      return !SOLID_TILES.has(t) && !(this.scene && this.scene.solidTiles && this.scene.solidTiles.has(t));
     }
 
     _distances(sx, sy) {
