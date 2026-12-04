@@ -289,6 +289,10 @@
         cardTitle: document.getElementById('card-title'),
         cardText: document.getElementById('card-text'),
         cardBtn: document.getElementById('card-btn'),
+        itemView: document.getElementById('item-view'),
+        itemPic: document.getElementById('item-pic'),
+        itemTitle: document.getElementById('item-title'),
+        itemText: document.getElementById('item-text'),
       };
       this.scale = 1;
       this.time = 0;
@@ -307,7 +311,10 @@
       this.fadeAlpha = 0;
       this.snow = [];
       this.paused = true; // until the title screen is dismissed
-      this.inventory = new Set();
+      // Found items, shown top-left. Each: {id, icon, title, text, note?}.
+      this.items = [];
+      this.flying = [];   // items animating towards their HUD slot
+      this.modal = false; // a scene close-up (e.g. mailboxes) is capturing input
 
       for (let i = 0; i < 70; i++) {
         this.snow.push({ x: Math.random() * W, y: Math.random() * H, s: 0.4 + Math.random() * 0.8, w: Math.random() * 6 });
@@ -347,6 +354,7 @@
       this.stage.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         G.audio.unlock();
+        if (this._itemViewClose) { this._itemViewClose(); return; }
         if (this.dialogState) { this._advanceDialog(); return; }
         if (e.target !== this.canvas) return;
         const p = toGame(e);
@@ -355,7 +363,8 @@
       this.canvas.addEventListener('pointermove', (e) => {
         if (!this.scene || !this.scene.map) return;
         const p = toGame(e);
-        const hot = this.lena.hit(p.x, p.y, this.cam) || !!this._objectAt(p.x, p.y);
+        const hot = this.modal || this._slotAt(p.x, p.y) >= 0 ||
+          this.lena.hit(p.x, p.y, this.cam) || !!this._objectAt(p.x, p.y);
         this.canvas.style.cursor = hot ? 'pointer' : 'default';
       });
       window.addEventListener('keydown', (e) => this._onKey(e));
@@ -366,13 +375,14 @@
       if (key === ' ' || key === 'Enter') {
         e.preventDefault();
         G.audio.unlock();
+        if (this._itemViewClose) { this._itemViewClose(); return; }
         if (this.dialogState) { this._advanceDialog(); return; }
-        if (this.canControl()) this._interactFacing();
+        if (this.canControl() && !this.modal) this._interactFacing();
         return;
       }
       const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
       const dir = map[key];
-      if (!dir || !this.canControl() || this.lena.walking) return;
+      if (!dir || !this.canControl() || this.modal || this.lena.walking) return;
       e.preventDefault();
       this.idle = 0;
       const nx = this.lena.tx + DIRS[dir].x;
@@ -383,12 +393,18 @@
     }
 
     canControl() {
-      return !this.paused && this.locks === 0 && !this.dialogState && this.scene && this.scene.map;
+      return !this.paused && this.locks === 0 && !this.dialogState && !this._itemViewClose && this.scene && this.scene.map;
     }
 
     onTap(gx, gy) {
       if (!this.canControl()) return;
       this.idle = 0;
+      if (this.modal) {
+        if (this.scene.handleTap) this.scene.handleTap(this, gx, gy);
+        return;
+      }
+      const slot = this._slotAt(gx, gy);
+      if (slot >= 0) { G.audio.click(); this.showItem(this.items[slot]); return; }
       if (this.lena.hit(gx, gy, this.cam)) { this.tapLena(); return; }
       const obj = this._objectAt(gx, gy);
       if (obj) { this.goInteract(obj); return; }
@@ -557,6 +573,7 @@
       this.idle = 0;
       this.idleHinted = false;
       this.marker = null;
+      this.modal = false;
       this.lena.visible = true;
       this.lena.cancelAction();
       if (this.scene.start) this.lena.place(this.scene.start.x, this.scene.start.y, this.scene.start.dir);
@@ -743,6 +760,8 @@
         if (f.y > H) { f.y = -2; f.x = Math.random() * W; }
       }
       if (this.paused || !this.scene) return;
+      for (const f of this.flying) f.t += dt;
+      this.flying = this.flying.filter((f) => f.t < f.dur);
       this.lena.update(dt);
       if (this.scene.update) this.scene.update(this, dt);
       this._updateCamera(false);
@@ -752,7 +771,7 @@
         if (this.time > this.bubbleUntil) this.hideBubble(); else this._positionBubble();
       }
       // Gentle nudge if the player seems stuck.
-      if (this.canControl() && !this.lena.busy) {
+      if (this.canControl() && !this.modal && !this.lena.busy) {
         this.idle += dt;
         if (this.idle > 14 && !this.idleHinted) {
           this.idleHinted = true;
@@ -803,20 +822,95 @@
       this._drawHud(ctx);
     }
 
+    // -------------------------------------------------------------- items --
+    _slotPos(i) { return { x: 3 + i * 20, y: 3 }; }
+
+    _slotAt(gx, gy) {
+      if (!this.scene || !this.scene.map) return -1;
+      for (let i = 0; i < this.items.length; i++) {
+        const p = this._slotPos(i);
+        if (gx >= p.x && gx < p.x + 17 && gy >= p.y && gy < p.y + 14) return i;
+      }
+      return -1;
+    }
+
+    worldToScreen(wx, wy) { return { x: wx - this.cam.x, y: wy - this.cam.y }; }
+
+    /** Adds an item to the top-left HUD; it flies there from `from` (screen coords). */
+    addItem(item, from) {
+      if (this.hasItem(item.id)) return;
+      this.items.push(item);
+      if (from) this.flying.push({ item, sx: from.x, sy: from.y, t: 0, dur: 0.9 });
+    }
+
+    hasItem(id) { return this.items.some((i) => i.id === id); }
+    removeItem(id) { this.items = this.items.filter((i) => i.id !== id); }
+    clearItems() { this.items = []; this.flying = []; }
+
+    /** Opens the "inspect item" card. Resolves when the player closes it. */
+    showItem(item) {
+      const v = this.ui;
+      v.itemPic.replaceChildren();
+      if (item.note) {
+        const paper = document.createElement('div');
+        paper.className = 'paper';
+        paper.textContent = item.note;
+        v.itemPic.appendChild(paper);
+      } else if (item.icon) {
+        const c = document.createElement('canvas');
+        c.width = item.icon.width;
+        c.height = item.icon.height;
+        c.getContext('2d').drawImage(item.icon, 0, 0);
+        c.className = 'pixel-icon';
+        v.itemPic.appendChild(c);
+      }
+      v.itemTitle.textContent = item.title;
+      v.itemText.textContent = item.text;
+      v.itemView.classList.remove('hidden');
+      this.hideBubble();
+      return new Promise((resolve) => {
+        // Ignore the click that opened it.
+        setTimeout(() => {
+          this._itemViewClose = () => {
+            G.audio.click();
+            v.itemView.classList.add('hidden');
+            this._itemViewClose = null;
+            resolve();
+          };
+        }, 150);
+      });
+    }
+
     _drawHud(ctx) {
-      if (!this.inventory.size) return;
-      let x = W - 20;
-      for (const item of this.inventory) {
-        rect(ctx, 'rgba(20,17,42,0.7)', x, 3, 17, 14);
-        rect(ctx, '#ffe9a8', x, 3, 17, 1);
-        rect(ctx, '#ffe9a8', x, 16, 17, 1);
-        rect(ctx, '#ffe9a8', x, 3, 1, 14);
-        rect(ctx, '#ffe9a8', x + 16, 3, 1, 14);
-        const icon = G.sprites[item];
-        if (icon) ctx.drawImage(icon, x + 4, 8 - (Math.floor(this.time * 2) % 2));
-        x -= 20;
+      for (let i = 0; i < this.items.length; i++) {
+        const item = this.items[i];
+        const p = this._slotPos(i);
+        const fly = this.flying.find((f) => f.item === item);
+        rect(ctx, 'rgba(20,17,42,0.7)', p.x, p.y, 17, 14);
+        const edge = fly ? 'rgba(255,233,168,0.4)' : '#ffe9a8';
+        rect(ctx, edge, p.x, p.y, 17, 1);
+        rect(ctx, edge, p.x, p.y + 13, 17, 1);
+        rect(ctx, edge, p.x, p.y, 1, 14);
+        rect(ctx, edge, p.x + 16, p.y, 1, 14);
+        const icon = item.icon;
+        if (!icon) continue;
+        const ix = p.x + Math.floor((17 - icon.width) / 2);
+        const iy = p.y + Math.floor((14 - icon.height) / 2);
+        if (fly) {
+          // Fly along an arc, growing then shrinking into the slot.
+          const k = fly.t / fly.dur;
+          const e = 1 - Math.pow(1 - k, 3);
+          const x = fly.sx + (ix - fly.sx) * e;
+          const y = fly.sy + (iy - fly.sy) * e - Math.sin(k * Math.PI) * 30;
+          const sc = 1 + Math.sin(k * Math.PI) * 1.5;
+          ctx.drawImage(icon, Math.round(x - (icon.width * (sc - 1)) / 2), Math.round(y - (icon.height * (sc - 1)) / 2),
+            Math.round(icon.width * sc), Math.round(icon.height * sc));
+        } else {
+          ctx.drawImage(icon, ix, iy);
+        }
       }
     }
+
 
     _drawNight(ctx) {
       const g = ctx.createLinearGradient(0, 0, 0, H);

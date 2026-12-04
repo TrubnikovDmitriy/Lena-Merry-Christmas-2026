@@ -53,5 +53,37 @@
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
-  G.px = { sprite, mirror, edit, rect };
+  // Tiny 3x5 pixel font for digits (house numbers, mailboxes, floors).
+  const DIGITS = {
+    0: ['111', '101', '101', '101', '111'],
+    1: ['010', '110', '010', '010', '111'],
+    2: ['111', '001', '111', '100', '111'],
+    3: ['111', '001', '111', '001', '111'],
+    4: ['101', '101', '111', '001', '001'],
+    5: ['111', '100', '111', '001', '111'],
+    6: ['111', '100', '111', '101', '111'],
+    7: ['111', '001', '010', '010', '010'],
+    8: ['111', '101', '111', '101', '111'],
+    9: ['111', '101', '111', '001', '111'],
+  };
+
+  /** Draws a number with the 3x5 font; returns the width in pixels. */
+  function digits(ctx, text, x, y, color, scale = 1) {
+    ctx.fillStyle = color;
+    let cx = Math.round(x);
+    for (const ch of String(text)) {
+      const g = DIGITS[ch];
+      if (g) {
+        g.forEach((row, j) => {
+          for (let i = 0; i < 3; i++) {
+            if (row[i] === '1') ctx.fillRect(cx + i * scale, Math.round(y) + j * scale, scale, scale);
+          }
+        });
+      }
+      cx += 4 * scale;
+    }
+    return cx - Math.round(x) - scale;
+  }
+
+  G.px = { sprite, mirror, edit, rect, digits };
 })();

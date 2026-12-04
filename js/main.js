@@ -15,6 +15,7 @@
       G.audio.unlock();
       G.audio.click();
     }
+    G.audio.startMusic(); // starts now, or on the first click if audio is still locked
     title.classList.add('hidden');
     game.paused = false;
     game.goto(G.scenes[sceneId] ? sceneId : 'apartment');
@@ -27,8 +28,16 @@
   const soundBtn = document.getElementById('btn-sound');
   soundBtn.addEventListener('click', () => {
     G.audio.unlock();
-    G.audio.muted = !G.audio.muted;
-    soundBtn.textContent = G.audio.muted ? '\u{1F507}' : '\u{1F50A}';
+    G.audio.setSfxMuted(!G.audio.sfxMuted);
+    soundBtn.textContent = G.audio.sfxMuted ? '\u{1F507}' : '\u{1F50A}';
+    soundBtn.classList.toggle('off', G.audio.sfxMuted);
+  });
+
+  const musicBtn = document.getElementById('btn-music');
+  musicBtn.addEventListener('click', () => {
+    G.audio.unlock();
+    G.audio.setMusicMuted(!G.audio.musicMuted);
+    musicBtn.classList.toggle('off', G.audio.musicMuted);
   });
 
   const fsBtn = document.getElementById('btn-fullscreen');

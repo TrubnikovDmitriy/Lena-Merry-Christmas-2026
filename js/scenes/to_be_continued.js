@@ -17,7 +17,7 @@
       async onEnter(g) {
         g.showCard({
           title: 'To be continued...',
-          text: 'Lena made it out of the apartment! Next stop: the street and the metro.',
+          text: 'Lena found Note №2 and stepped outside! Next stop: the street and the metro.',
           button: 'Play again',
           onClick: () => g.goto('apartment'),
         });

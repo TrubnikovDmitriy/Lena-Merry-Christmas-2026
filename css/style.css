@@ -165,6 +165,36 @@ body {
 
 #card { background: rgba(11, 9, 24, 0.55); }
 
+/* ---------- Inspect found item ---------- */
+#item-view {
+  background: rgba(11, 9, 24, 0.8);
+  cursor: pointer;
+  z-index: 4;
+}
+#item-view h2 { font-size: calc(var(--px) * 11); margin-top: calc(var(--px) * 6); }
+#item-view p { margin-bottom: calc(var(--px) * 2); }
+#item-pic .paper {
+  width: calc(var(--px) * 60);
+  height: calc(var(--px) * 46);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fdf6e3;
+  color: #2b1b24;
+  border: calc(var(--px) * 1) solid #8a7a5a;
+  box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 rgba(0, 0, 0, 0.35);
+  transform: rotate(-4deg);
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  font-size: calc(var(--px) * 24);
+  font-weight: bold;
+  animation: pop 0.25s ease-out;
+}
+#item-pic .pixel-icon {
+  width: calc(var(--px) * 50);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 /* ---------- Fade ---------- */
 #fade {
   position: absolute;
@@ -178,7 +208,7 @@ body {
 #toolbar {
   position: absolute;
   top: calc(var(--px) * 2);
-  left: calc(var(--px) * 2);
+  right: calc(var(--px) * 2);
   display: flex;
   gap: calc(var(--px) * 1.5);
   z-index: 5;
@@ -195,6 +225,8 @@ body {
   border-radius: calc(var(--px) * 2);
   cursor: pointer;
 }
+#toolbar button.off { opacity: 0.45; }
+#btn-music.off { text-decoration: line-through; text-decoration-thickness: calc(var(--px) * 1); }
 
 /* ---------- Rotate hint (portrait phones) ---------- */
 #rotate {

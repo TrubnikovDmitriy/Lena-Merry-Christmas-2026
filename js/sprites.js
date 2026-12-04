@@ -179,4 +179,30 @@
     'oyyyoyoyoo',
     '.ooo.o.o..',
   ], ICON_PAL, 'key');
+
+  // Small paper notes with a number on them (HUD icons).
+  G.sprites.note1 = sprite([
+    'ooooooooo',
+    'opppppppo',
+    'opppkpppo',
+    'oppkkpppo',
+    'opppkpppo',
+    'opppkpppo',
+    'oppkkkppo',
+    'opppppppo',
+    'oppppppoo',
+    'oooooooo.',
+  ], { o: '#8a7a5a', p: '#fdf6e3', k: '#2b1b24' }, 'note1');
+  G.sprites.note2 = sprite([
+    'ooooooooo',
+    'opppppppo',
+    'oppkkkppo',
+    'oppppkppo',
+    'oppkkkppo',
+    'oppkppppo',
+    'oppkkkppo',
+    'opppppppo',
+    'oppppppoo',
+    'oooooooo.',
+  ], { o: '#8a7a5a', p: '#fdf6e3', k: '#2b1b24' }, 'note2');
 })();

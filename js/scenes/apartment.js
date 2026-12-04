@@ -44,6 +44,8 @@
 
   // Where the key is hidden (object id). Change this to move the key.
   const KEY_IN = 'fridge';
+  // Where note No. 1 is hidden (object id).
+  const NOTE1_IN = 'bathSink';
 
   // --------------------------------------------------------- helpers -----
   /** Filled pixel circle. */
@@ -66,10 +68,10 @@
       R(c, '#7a4b2a', x + 1, y + 1, w - 2, h - 2);
       R(c, '#f4f1ea', x + 3, y + 2, w - 6, h - 6);
       const bh = Math.round(h * 0.58);
-      R(c, '#3f6fb5', x + 2, y + 2, w - 4, bh);         // blanket
-      R(c, '#5a8ad0', x + 2, y + 2, w - 4, 2);
-      R(c, '#5a8ad0', x + 2, y + bh - 1, w - 4, 3);       // fold
-      for (let i = 0; i < 4; i++) R(c, '#3563a5', x + 6 + i * 14, y + 8 + (i % 2) * 9, 5, 1);
+      R(c, '#d8c3a0', x + 2, y + 2, w - 4, bh);         // blanket (beige)
+      R(c, '#e8d8bc', x + 2, y + 2, w - 4, 2);
+      R(c, '#e8d8bc', x + 2, y + bh - 1, w - 4, 3);       // fold
+      for (let i = 0; i < 4; i++) R(c, '#c4ab84', x + 6 + i * 14, y + 8 + (i % 2) * 9, 5, 1);
       R(c, '#ffffff', x + 5, y + h - 20, w / 2 - 8, 10);  // pillows
       R(c, '#ffffff', x + w / 2 + 3, y + h - 20, w / 2 - 8, 10);
       R(c, '#e6e2d8', x + 5, y + h - 12, w / 2 - 8, 2);
@@ -127,7 +129,7 @@
       R(c, '#5e3520', dx, y + 1, w, h - 2);
       R(c, '#9c6a40', dx + 1, y + 1, w - 2, h - 4);
       R(c, '#b27d4d', dx + 1, y + 1, w - 2, 2);
-      const monitors = o.big ? [y + h / 2 - 15, y + h / 2 + 1] : [y + h / 2 - 7];
+      const monitors = [y + h / 2 - 7];
       for (const my of monitors) {
         R(c, '#2b2b35', wall, my, 3, 14);
         R(c, '#8fd3ff', o.side === 'left' ? wall + 2 : wall, my + 1, 1, 12);
@@ -322,14 +324,6 @@
       R(c, '#c0c8cc', x + 7, y + 10, 2, 3);
       R(c, '#d6334a', x + 2, y + 12, 2, 2);   // toothbrush cup
     },
-    basket(c, x, y) {
-      R(c, '#8a6a3a', x + 3, y + 3, 10, 11);
-      R(c, '#c8a060', x + 4, y + 4, 8, 10);
-      R(c, '#a8803f', x + 4, y + 7, 8, 1);
-      R(c, '#a8803f', x + 4, y + 10, 8, 1);
-      R(c, '#e8e8f8', x + 5, y + 1, 4, 4);
-      R(c, '#d6334a', x + 8, y + 2, 3, 3);
-    },
 
     // ---- hallway
     cupboard(c, x, y, o) {
@@ -340,6 +334,16 @@
       R(c, '#e9e1cf', x, y, 13, h - 1);
       for (let i = 1; i < o.h; i++) R(c, '#bfb39a', x, y + i * T, 13, 1);
       R(c, '#c0a060', x + 10, y + h / 2 - 2, 2, 4);
+    },
+
+    hallRadiator(c, x, y) {
+      // Small white radiator against the right wall of the hallway, by the front door.
+      R(c, 'rgba(0,0,0,0.15)', x + 7, y + 2, 8, 14);
+      R(c, '#c8ccd0', x + 8, y + 1, 7, 14);
+      R(c, '#f4f4f4', x + 8, y + 1, 6, 13);
+      for (let i = 0; i < 4; i++) R(c, '#d8dce0', x + 8, y + 3 + i * 3, 6, 1);
+      R(c, '#e8e8e8', x + 8, y, 6, 2);       // top, where the keys usually lie
+      R(c, '#b0b4b8', x + 13, y + 14, 2, 2); // valve
     },
 
     // ---- balcony
@@ -473,7 +477,9 @@
 
   // ------------------------------------------------------------- scene ---
   function create() {
-    const state = { hasKey: false, searched: new Set() };
+    const state = { hasKey: false, hasNote: false, searched: new Set() };
+    // Which part of the quest we're in; hints restart when it changes.
+    const phase = () => (!state.hasNote ? 'note' : !state.hasKey ? 'key' : 'door');
 
     // Helper to make a searchable piece of furniture.
     function thing(id, name, x, y, w, h, draw, lines, extra) {
@@ -481,6 +487,10 @@
         id, name, x, y, w, h, draw,
         interact: async (g, o) => {
           state.searched.add(id);
+          if (id === NOTE1_IN && !state.hasNote) {
+            await findNote(g, o);
+            return;
+          }
           if (id === KEY_IN && !state.hasKey) {
             await findKey(g, o);
             return;
@@ -493,17 +503,51 @@
     }
     const decor = (id, x, y, draw, w = 1, h = 1) => ({ id, layer: 'floor', x, y, w, h, draw });
 
-    async function findKey(g) {
+    async function findKey(g, o) {
       G.audio.search();
       await g.wait(300);
       state.hasKey = true;
-      g.inventory.add('key');
+      g.addItem({
+        id: 'key',
+        icon: G.sprites.key,
+        title: 'Apartment key',
+        text: 'Found in the fridge. Of course.',
+      }, g.worldToScreen(o.x * T + 8, o.y * T - 4));
       G.audio.item();
       g.lena.play('found');
+      g.hintIndex = 0;
       await g.say([
         'Why is my key in the fridge?!',
         "I guess that's what happens when you come home hungry...",
-        { name: '', text: 'You got the KEY! Now head to the front door.' },
+        state.hasNote
+          ? { name: '', text: 'You got the KEY! Now head to the front door.' }
+          : { name: '', text: 'You got the KEY! But something tells Lena there is more to find here...' },
+      ]);
+    }
+
+    async function findNote(g, o) {
+      G.audio.search();
+      await g.wait(300);
+      state.hasNote = true;
+      G.audio.item();
+      const note = {
+        id: 'note1',
+        icon: G.sprites.note1,
+        note: '№1',
+        title: 'Note №1',
+        text: 'Found under the bathroom sink, in our apartment.',
+      };
+      g.addItem(note, g.worldToScreen(o.x * T + 8, o.y * T));
+      g.lena.play('found');
+      await g.wait(900);
+      await g.say('There is something under the sink...');
+      await g.showItem(note);
+      g.hintIndex = 0;
+      await g.say([
+        'A note! No words, just a number: one.',
+        'Number one... That sounds like the start of an adventure!',
+        { name: '', text: 'You found Note №1! Click it in the top-left corner to look at it again.' },
+        state.hasKey ? "Let's go! The front door is in the hallway." : "Time to go out and look for more! ...Wait. Where is my key?",
       ]);
     }
 
@@ -514,19 +558,26 @@
         if (!state.hasKey) {
           G.audio.bump();
           await g.lena.play('shrug');
-          await g.say("It's locked. I can't go out without my key!");
+          await g.say(state.hasNote
+            ? "It's locked. I can't go out without my key!"
+            : "It's locked. And anyway... I have a feeling something is waiting for me here first.");
+          return;
+        }
+        if (!state.hasNote) {
+          await g.lena.play('shrug');
+          await g.say("Wait! Before I go... I feel like I'm missing something here. Something hidden...");
           return;
         }
         G.audio.unlockDoor();
         await g.wait(350);
         o.open = true;
         o.walkable = true;
-        g.inventory.delete('key');
+        g.removeItem('key');
         await g.say("Click-clack! The door is open. Let's go!");
         await g.lena.walkTo(o.x, o.y);
         g.lena.visible = false;
         await g.wait(300);
-        await g.goto('toBeContinued');
+        await g.goto('lobby');
       },
     };
 
@@ -562,7 +613,7 @@
         ['My little desk. A mug, some notes... no key.'], { side: 'left' }),
       { id: 'chairSmall', x: 11, y: 9, w: 1, h: 1, draw: art.chair, dy: -8, facing: 'right' },
       thing('deskBig', 'Big desk', 18, 5, 1, 3, art.desk,
-        ['Two monitors, one keyboard, zero keys.'], { side: 'right', big: true }),
+        ['A big monitor, one keyboard, zero keys.'], { side: 'right', big: true }),
       { id: 'chairBig', x: 17, y: 6, w: 1, h: 1, draw: art.chair, facing: 'left' },
       thing('sofa', 'Sofa', 18, 8, 1, 3, art.sofa,
         ['I checked between the cushions. Found a coin and a hair tie.']),
@@ -602,14 +653,16 @@
         ["Let's not look too closely in there..."]),
       thing('bathSink', 'Sink', 8, 21, 1, 1, art.bathSink,
         ['Toothbrush, toothpaste... no key.']),
-      thing('basket', 'Laundry basket', 7, 18, 1, 1, art.basket,
-        ['Socks, socks, more socks. One is missing. As always.']),
 
       // ---- hallway
       thing('cupboard1', 'Cupboard', 1, 15, 1, 2, art.cupboard,
         ['The vacuum cleaner and an ironing board. No key.']),
       thing('cupboard2', 'Coat cupboard', 1, 17, 1, 4, art.cupboard,
         ['I checked all the coat pockets. Tissues and a receipt.']),
+      thing('hallRadiator', 'Radiator', 5, 21, 1, 1, art.hallRadiator, [
+        'My little radiator. This is where my key ALWAYS lives...',
+        '...but not today. Where did I put it?!',
+      ], { tall: 1 }),
       door,
 
       // ---- balcony
@@ -636,9 +689,16 @@
 
       // Hints get more specific the more Lena "thinks".
       currentHints() {
-        if (state.hasKey) return ['The front door is in the hallway!', "Let's go to the front door, next to the coat cupboard."];
+        if (phase() === 'note') {
+          return [
+            'Something feels different today... like a little adventure is waiting!',
+            'Did I hear a rustle in the bathroom? Near the sink?',
+            'Maybe look under the bathroom sink!',
+          ];
+        }
+        if (phase() === 'door') return ['The front door is in the hallway!', "Let's go to the front door, next to the coat cupboard."];
         return [
-          'Hmm... where did I leave my key?',
+          'My key is always on the radiator by the door... but not today!',
           'I remember I was SO hungry when I came home...',
           'Maybe something in the kitchen? Something cold...',
           'The fridge! Check the fridge!',
@@ -658,13 +718,13 @@
       },
 
       async onEnter(g) {
-        g.inventory.clear();
+        g.clearItems();
         await g.wait(500);
         g.lena.showEmote('exclaim', 1.2);
         await g.wait(700);
         await g.say([
-          'Oh! Look at the time!',
-          'I need to go out... but where did I put my key?',
+          'Oh! Good morning!',
+          'Hmm... something feels different today. Like a little adventure is waiting for me!',
           { name: '', text: 'Click on the floor to walk. Click on things to search them. And if you get stuck — click on Lena!' },
         ]);
       },

@@ -29,6 +29,7 @@ js/sprites.js           Lena (4 directions + walk/wave/happy frames), emotes, ke
 js/audio.js             8-bit sound effects via WebAudio (no files)
 js/engine.js            loop, input, camera, BFS path-finding, actor, actions, dialogs, scenes
 js/scenes/apartment.js  scene 1 (real floor plan): map, furniture, key, hints
+js/scenes/lobby.js      scene 2: building lobby, mailbox close-up, note No. 2
 js/scenes/to_be_continued.js  temporary end screen
 js/main.js              boot, title screen, toolbar
 ```
@@ -51,3 +52,8 @@ objects, start, onEnter, ... })`, add a `<script>` tag in `index.html`, and
 switch to it with `await g.goto('<name>')`. Scene scripts are async:
 `await g.say([...])`, `await g.lena.walkTo(x, y)`, `await g.lena.play('jump')`,
 `await g.wait(ms)`.
+
+Found items: `g.addItem({id, icon, title, text, note?}, fromScreenXY)` flies the
+item to the top-left HUD; clicking it opens an inspect card (`note` renders as a
+handwritten paper). Close-ups (like the mailboxes) set `g.modal = true` and
+handle taps in the scene's `handleTap()` / draw in `drawOverlay()`.

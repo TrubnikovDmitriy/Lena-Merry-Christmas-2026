@@ -36,10 +36,18 @@
       <button id="card-btn" type="button"></button>
     </div>
 
+    <div id="item-view" class="overlay hidden">
+      <div id="item-pic"></div>
+      <h2 id="item-title"></h2>
+      <p id="item-text"></p>
+      <p class="hint">Click anywhere to close</p>
+    </div>
+
     <div id="fade"></div>
 
     <div id="toolbar">
-      <button id="btn-sound" type="button" title="Sound on/off" aria-label="Toggle sound">&#128266;</button>
+      <button id="btn-music" type="button" title="Music on/off" aria-label="Toggle music">&#127925;</button>
+      <button id="btn-sound" type="button" title="Sound effects on/off" aria-label="Toggle sound effects">&#128266;</button>
       <button id="btn-fullscreen" type="button" title="Fullscreen" aria-label="Fullscreen">&#x26F6;</button>
     </div>
   </div>
@@ -54,6 +62,7 @@
   <script src="js/audio.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/scenes/apartment.js"></script>
+  <script src="js/scenes/lobby.js"></script>
   <script src="js/scenes/to_be_continued.js"></script>
   <script src="js/main.js"></script>
 </body>
